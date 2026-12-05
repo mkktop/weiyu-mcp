@@ -12,11 +12,11 @@
 
 ## 当前状态
 
-- 镜像：`ghcr.io/mkktop/weiyu-mcp:0.4.1`（公开，可匿名拉取）
+- 镜像：`ghcr.io/mkktop/weiyu-mcp:0.4.2`（公开，可匿名拉取）
 - 容器：`weiyu-mcp-weiyu-mcp-1`
 - 端口：`0.0.0.0:8787`（局域网可访问，`WEIYU_BIND_ADDR=0.0.0.0`）
 - 管理台：`/admin`，首次访问设置管理密码（默认 `admin`），扫码登录已可用
-- 版本：`0.4.1`
+- 版本：`0.4.2`
 - 重启策略：`unless-stopped`
 - 运行用户：`nonroot:nonroot`，只读根文件系统，`cap_drop: ALL`
 
@@ -47,7 +47,7 @@
 - `deploy/Dockerfile.ci` 把预编译二进制复制进 `distroless/static-debian12`，不在 Docker 内编译。
 - `docker/build-push-action` 推送多架构镜像到 GHCR。
 - 仓库：<https://github.com/mkktop/weiyu-mcp>
-- Release：<https://github.com/mkktop/weiyu-mcp/releases/tag/v0.4.1>
+- Release：<https://github.com/mkktop/weiyu-mcp/releases/tag/v0.4.2>
 
 `v0.2.0` 的镜像二进制缺少可执行位（artifact 上传丢失 mode），运行时报
 `/usr/local/bin/weiyu-mcp: permission denied`。`v0.2.2` 在 `Dockerfile.ci` 中使用
@@ -76,6 +76,10 @@
 
 `v0.4.1` 修复 at 通知条目时间戳取错字段（此前显示 `time: 0`，现正确取 `at_time`）。
 
+`v0.4.2` 重做管理台界面：B 站品牌配色、深/浅双主题（跟随系统，可手动切换）、顶部状态概览、
+账号资料卡（等级、硬币、关注/粉丝）、二维码扫描状态与倒计时、Toast 提示与确认弹窗。
+只改了内嵌页面，接口、工具和数据格式都没变。
+
 ### 初始 0.1.1 本地构建（历史）
 
 首次部署时在 GM800 本地用经典 builder 构建，耗时约 35 分钟：
@@ -95,12 +99,17 @@ distroless 不含 CA 证书，第一次运行时手工追加 CA 层生成了 `0.
 ## 更新镜像
 
 ```bash
-docker pull ghcr.io/mkktop/weiyu-mcp:0.4.1
+docker pull ghcr.io/mkktop/weiyu-mcp:0.4.2
 cd /opt/weiyu-mcp/src/deploy
-sed -i 's#^WEIYU_IMAGE=.*#WEIYU_IMAGE=ghcr.io/mkktop/weiyu-mcp:0.4.1#' .env
+sed -i 's#^WEIYU_IMAGE=.*#WEIYU_IMAGE=ghcr.io/mkktop/weiyu-mcp:0.4.2#' .env
 docker compose up -d --no-build
 docker compose logs --tail=50
 ```
+
+> 2026-12-05 实测：GM800 直连 GHCR 拉取很慢，`0.4.2` 只有约 3 KB/s，一个 3.3 MB 的层要十几分钟。
+> `0.4.2` 这次是在本机下载同一镜像（linux/arm64）的各层，逐个核对 sha256 与大小后打成
+> docker archive，SFTP 上传到 `/tmp`，`sha256sum -c` 校验通过再 `docker load -i`；载入后的镜像 ID
+> 与 GHCR 上该镜像的配置摘要一致（`b82d402f67b5`）。拉取慢时可以照此处理，之后仍按上面的步骤切换。
 
 ## 运行配置
 
@@ -108,7 +117,7 @@ docker compose logs --tail=50
 
 ```dotenv
 COMPOSE_PROJECT_NAME=weiyu-mcp
-WEIYU_IMAGE=ghcr.io/mkktop/weiyu-mcp:0.4.1
+WEIYU_IMAGE=ghcr.io/mkktop/weiyu-mcp:0.4.2
 WEIYU_PUBLIC_HOST=192.168.10.97,localhost,127.0.0.1
 WEIYU_BIND_ADDR=0.0.0.0
 WEIYU_RATE_LIMIT=2
@@ -129,7 +138,7 @@ compose 额外设置：
 ## 验证结果
 
 ```text
-health {'service': 'weiyu-mcp', 'status': 'ok', 'version': '0.4.1'}
+health {'service': 'weiyu-mcp', 'status': 'ok', 'version': '0.4.2'}
 /admin 200，管理台密码已设置（needs_setup=false，非默认密码）
 /admin/api/status 无令牌 -> 401；MCP 令牌 -> 401；admin API 令牌 -> 200
 status: 39 只读 / 45 全开，comment_enabled=true，credential_configured=true（data）
@@ -149,6 +158,12 @@ get_reply_feed / get_like_feed -> 空列表结构正常
 楼中楼回复 @ 被回复人本人 -> 只产生「回复我的」通知（条目内带 at_details，@ 被折叠），
   不产生「@我的」；原始 reply API 核实 content.members 均已正确写入，@ 链接渲染正常
 get_at_feed 全部条目 root_id=0 -> 「@我的」通知只来自一级评论，楼中楼 @ 被回复人不进此列表
+0.4.2 升级后核对（2026-12-05）：/admin 200 且含新界面标记；无头浏览器打开登录页正常渲染，
+  说明页面脚本已成功调用 auth/state
+0.4.2 升级后核对：auth/state -> needs_setup=false，非默认密码；/admin/api/status 与 /mcp 无令牌 -> 401
+0.4.2 升级后核对：启动日志「B站 Cookie 来源: data」，互动写入与评论写入按 settings.json 保持开启；
+  data 目录三个文件（admin.json / bilibili.cookie / settings.json）大小与时间戳未变
+0.4.2 未点验：登录后的管理台界面（状态、扫码、保存设置、改密码）未在浏览器里逐项操作；接口与数据格式未变
 ```
 
 ## 访问管理台
