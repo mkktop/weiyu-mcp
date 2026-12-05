@@ -2,552 +2,1368 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0f15">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<meta name="color-scheme" content="dark light">
 <title>未雨 MCP 管理台</title>
+<script>
+(() => {
+  let theme = null;
+  try { theme = localStorage.getItem('weiyu_admin_theme'); } catch (_) {}
+  if (theme !== 'light' && theme !== 'dark') {
+    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.dataset.theme = theme;
+})();
+</script>
 <style>
+/* ================= tokens ================= */
 :root {
-  color-scheme: dark;
-  --bg: #0b0f15;
-  --card: #121924;
-  --card-2: #0f151e;
-  --inset: #0b1118;
-  --edge: rgba(148, 163, 184, .14);
-  --edge-strong: rgba(148, 163, 184, .28);
-  --text: #e8eef6;
-  --muted: #8d9cb0;
-  --accent: #5aa9ff;
-  --accent-2: #37e0e8;
-  --pink: #fb7299;
-  --ok: #3ddc97;
-  --warn: #f5c451;
-  --error: #ff7a70;
-  --ring: 0 0 0 3px rgba(90, 169, 255, .18);
+  --shell: 1180px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+
+  --pink-rgb: 251 114 153;
+  --blue-rgb: 58 169 233;
+  --ok-rgb: 52 211 153;
+  --warn-rgb: 251 191 36;
+  --danger-rgb: 255 107 107;
+
+  --accent-fill: #fb7299;
+  --accent-ink: #1c0a12;
+
+  --r-xl: 20px;
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 9px;
+  --ease: cubic-bezier(.22, .8, .26, 1);
 }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #090b10;
+  --surface: #11141b;
+  --surface-2: #171b24;
+  --inset: #0c0f15;
+  --line: rgb(255 255 255 / .075);
+  --line-2: rgb(255 255 255 / .13);
+  --line-3: rgb(255 255 255 / .22);
+  --text: #eef1f6;
+  --text-2: #aab3c2;
+  --text-3: #748094;
+  --text-rgb: 238 241 246;
+  --accent: #fb7299;
+  --blue: #55b8f2;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #ff6b6b;
+  --ok-ink: #a9f0d2;
+  --warn-ink: #fde2a4;
+  --danger-ink: #ffc4bf;
+  --shadow: 0 1px 0 rgb(255 255 255 / .045) inset, 0 20px 44px -24px rgb(0 0 0 / .75);
+  --shadow-pop: 0 28px 70px -26px rgb(0 0 0 / .85);
+  --topbar: rgb(9 11 16 / .74);
+  --dot: rgb(255 255 255 / .055);
+  --rain-rgb: var(--pink-rgb);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / .03), rgb(255 255 255 / 0) 44%);
+  --hover: rgb(255 255 255 / .05);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --surface-2: #f4f5f8;
+  --inset: #f6f7fa;
+  --line: rgb(15 23 42 / .09);
+  --line-2: rgb(15 23 42 / .15);
+  --line-3: rgb(15 23 42 / .28);
+  --text: #14171f;
+  --text-2: #4c5565;
+  --text-3: #798295;
+  --text-rgb: 20 23 31;
+  --accent: #d43a6c;
+  --blue: #0c7fc0;
+  --ok: #0d9468;
+  --warn: #a9690a;
+  --danger: #d53a3a;
+  --ok-ink: #0a6246;
+  --warn-ink: #7a5208;
+  --danger-ink: #9f2626;
+  --shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 1px 2px rgb(15 23 42 / .05), 0 18px 40px -26px rgb(15 23 42 / .28);
+  --shadow-pop: 0 28px 70px -28px rgb(15 23 42 / .4);
+  --topbar: rgb(243 244 247 / .8);
+  --dot: rgb(15 23 42 / .07);
+  --rain-rgb: 56 132 200;
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / 0) 44%);
+  --hover: rgb(15 23 42 / .045);
+}
+
+/* ================= base ================= */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text);
-  font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  background:
-    radial-gradient(1100px 700px at 88% -12%, rgba(90, 140, 255, .16), transparent 60%),
-    radial-gradient(900px 650px at -8% 108%, rgba(55, 224, 232, .10), transparent 55%),
-    radial-gradient(rgba(148, 163, 184, .045) 1px, transparent 1px) 0 0 / 26px 26px,
-    linear-gradient(180deg, #0b0f15 0%, #0c1118 100%);
-  background-attachment: fixed;
+  font: 14px/1.6 var(--font-sans);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
-::selection { background: rgba(90, 169, 255, .35); }
+h1, h2, h3, p, dl, dd, ol { margin: 0; }
+button, input { font: inherit; color: inherit; }
+::selection { background: rgb(var(--pink-rgb) / .32); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #263140; border-radius: 8px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb { background: rgb(var(--text-rgb) / .16); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--text-rgb) / .28); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-.wrap { max-width: 1020px; margin: 0 auto; padding: 36px 20px 56px; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic {
+  width: 18px; height: 18px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+.mono { font-family: var(--font-mono); font-size: 12.5px; }
+.spacer { flex: 1; }
+:focus-visible { outline: none; }
 
-/* ---------- 顶部品牌 ---------- */
-.brand { display: flex; align-items: center; gap: 12px; }
+/* ================= backdrop ================= */
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.backdrop::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(62rem 36rem at 80% -8%, rgb(var(--pink-rgb) / .17), transparent 62%),
+    radial-gradient(54rem 34rem at 6% 106%, rgb(var(--blue-rgb) / .14), transparent 60%);
+}
+.backdrop::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.3px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(120% 85% at 50% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(120% 85% at 50% 0%, #000 0%, transparent 72%);
+}
+.backdrop i {
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ================= brand ================= */
+.brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .logo {
   width: 40px; height: 40px; flex: none;
   display: grid; place-items: center;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
-  box-shadow: 0 6px 18px rgba(59, 130, 246, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(140deg, #fb7299 0%, #c56ae6 52%, #3aa9e9 100%);
+  box-shadow: 0 10px 24px -10px rgb(var(--pink-rgb) / .75), inset 0 1px 0 rgb(255 255 255 / .42);
 }
-.logo svg { width: 24px; height: 24px; }
-h1 {
-  margin: 0;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: .02em;
+.logo svg { width: 24px; height: 24px; display: block; }
+.brand-text { min-width: 0; }
+.brand-name {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 16.5px; font-weight: 680; letter-spacing: .01em; line-height: 1.25;
+  white-space: nowrap;
 }
-h1 span {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
+.brand-name em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+  -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
-.sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.chip {
-  display: inline-block;
-  padding: 1px 8px;
-  margin-left: 8px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--muted);
-  vertical-align: 2px;
+.brand-tag {
+  font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  padding: 1px 7px; border-radius: 6px;
+  color: var(--text-3);
+  background: rgb(var(--text-rgb) / .07);
+  border: 1px solid var(--line);
 }
+.brand-sub {
+  margin-top: 1px;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.brand-sub .sep { opacity: .5; }
+.live-dot {
+  width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgb(var(--ok-rgb) / .6);
+  animation: pulse 2.4s ease-out infinite;
+}
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(var(--ok-rgb) / .55); } 70%, 100% { box-shadow: 0 0 0 7px rgb(var(--ok-rgb) / 0); } }
+.brand-lg .logo { width: 46px; height: 46px; border-radius: 15px; }
+.brand-lg .logo svg { width: 27px; height: 27px; }
+.brand-lg .brand-name { font-size: 19px; }
 
-/* ---------- 卡片 ---------- */
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-.card {
+/* ================= buttons ================= */
+.btn {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .025), rgba(255, 255, 255, 0) 42%), var(--card);
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 12px 32px rgba(2, 8, 16, .35);
-  animation: rise .35s ease both;
-}
-.card + .card, .grid + .card, .card + .grid { margin-top: 16px; }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
-.card h2 {
-  display: flex; align-items: center; gap: 8px;
-  margin: 0 0 14px;
-  font-size: 13px; font-weight: 700;
-  letter-spacing: .12em;
-  color: var(--muted);
-}
-.card h2::before {
-  content: '';
-  width: 4px; height: 14px; border-radius: 2px;
-  background: linear-gradient(180deg, var(--accent), var(--accent-2));
-}
-
-/* ---------- 状态行 ---------- */
-.row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding: 8px 0;
-}
-.row + .row { border-top: 1px dashed rgba(148, 163, 184, .12); }
-.label { color: var(--muted); flex: none; }
-.value { text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
-.value[data-state="ok"] { color: var(--ok); }
-.value[data-state="warn"] { color: var(--warn); }
-.value[data-state="error"] { color: var(--error); }
-.value[data-state="off"] { color: var(--muted); }
-
-/* ---------- 按钮 ---------- */
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-button {
-  appearance: none;
-  background: #1a2330;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 15px;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
   color: var(--text);
-  border: 1px solid var(--edge-strong);
-  border-radius: 10px;
-  padding: 9px 16px;
-  font: inherit;
+  font-size: 13.5px; font-weight: 550; line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
-  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, background .12s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s var(--ease), background .16s var(--ease), border-color .16s var(--ease),
+    box-shadow .16s var(--ease), color .16s var(--ease);
 }
-button:hover { border-color: var(--accent); transform: translateY(-1px); }
-button:active { transform: translateY(0); }
-button:focus-visible { outline: none; box-shadow: var(--ring); }
-button.primary {
-  background: linear-gradient(135deg, #3b82f6, #22d3ee);
+.btn svg { width: 16px; height: 16px; }
+.btn:hover { border-color: rgb(var(--pink-rgb) / .5); background: rgb(var(--pink-rgb) / .08); transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(.985); }
+.btn:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .28); }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-primary {
   border-color: transparent;
-  color: #06121f;
-  font-weight: 600;
-  box-shadow: 0 6px 16px rgba(59, 130, 246, .30);
+  background: linear-gradient(180deg, #ff8aac, #fb7299);
+  color: var(--accent-ink);
+  font-weight: 650;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 10px 24px -10px rgb(var(--pink-rgb) / .75);
 }
-button.primary:hover { box-shadow: 0 8px 20px rgba(59, 130, 246, .42); }
-button.danger {
-  background: rgba(255, 122, 112, .08);
-  border-color: rgba(255, 122, 112, .38);
-  color: #ffb3ad;
-}
-button.danger:hover { border-color: var(--error); box-shadow: 0 0 0 3px rgba(255, 122, 112, .12); }
-button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
-
-/* ---------- 表单 ---------- */
-input[type=text], input[type=password], input[type=number] {
-  width: 100%;
-  background: var(--inset);
-  border: 1px solid var(--edge);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font: inherit;
-  transition: border-color .12s ease, box-shadow .12s ease;
-}
-input:hover { border-color: var(--edge-strong); }
-input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
-label.field { display: block; margin-bottom: 12px; }
-label.field span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
-
-/* 开关 */
-.check {
-  display: flex; align-items: center; gap: 10px;
-  margin: 10px 0 6px;
-  cursor: pointer;
-  user-select: none;
-}
-.check input {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 40px; height: 22px; flex: none;
-  margin: 0;
-  border-radius: 999px;
-  background: #232d3a;
-  border: 1px solid var(--edge);
-  position: relative;
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
-}
-.check input::after {
-  content: '';
-  position: absolute; top: 2px; left: 2px;
-  width: 16px; height: 16px; border-radius: 50%;
-  background: #93a3b8;
-  transition: transform .15s ease, background .15s ease;
-}
-.check input:checked {
-  background: linear-gradient(135deg, #3b82f6, #22d3ee);
+.btn-primary:hover {
   border-color: transparent;
+  background: linear-gradient(180deg, #ff9bb9, #ff7fa3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 14px 28px -10px rgb(var(--pink-rgb) / .9);
 }
-.check input:checked::after { transform: translateX(18px); background: #fff; }
-.check input:focus-visible { outline: none; box-shadow: var(--ring); }
-.check span { font-size: 13px; }
-
-/* ---------- 提示条 ---------- */
-.msg {
-  margin: 14px 0;
-  padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--edge);
-  background: rgba(148, 163, 184, .06);
-  display: none;
+.btn-primary:focus-visible { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .36), inset 0 1px 0 rgb(255 255 255 / .45); }
+.btn-danger {
+  color: var(--danger);
+  border-color: rgb(var(--danger-rgb) / .35);
+  background: rgb(var(--danger-rgb) / .07);
 }
-.msg.show { display: block; animation: rise .25s ease both; }
-.msg.ok { border-color: rgba(61, 220, 151, .4); background: rgba(61, 220, 151, .08); color: #a7f3cf; }
-.msg.warn { border-color: rgba(245, 196, 81, .4); background: rgba(245, 196, 81, .08); color: #ffe3a1; }
-.msg.error { border-color: rgba(255, 122, 112, .45); background: rgba(255, 122, 112, .08); color: #ffc4bf; }
-
-/* ---------- 二维码 ---------- */
-.qr-wrap {
-  position: relative;
-  border-radius: 16px;
-  padding: 1px;
-  background: linear-gradient(150deg, rgba(90, 169, 255, .55), rgba(55, 224, 232, .25) 45%, rgba(251, 114, 153, .35));
-}
-.qr-box {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 288px;
-  background: #fff;
-  border-radius: 15px;
-  padding: 14px;
-}
-.qr-box svg { width: 256px; height: 256px; display: block; }
-.qr-status {
-  color: var(--muted);
-  text-align: center;
-  margin-top: 12px;
-  min-height: 24px;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-}
-.qr-status.on::before {
+.btn-danger:hover { border-color: rgb(var(--danger-rgb) / .7); background: rgb(var(--danger-rgb) / .13); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn-ghost:hover { color: var(--text); background: var(--hover); border-color: var(--line); }
+.btn-icon { width: 38px; padding: 0; }
+.btn-block { width: 100%; height: 42px; font-size: 14px; }
+.btn[data-busy="true"] { pointer-events: none; color: transparent; }
+.btn[data-busy="true"]::after {
   content: '';
-  width: 12px; height: 12px; flex: none;
+  position: absolute; top: 50%; left: 50%;
+  width: 16px; height: 16px; margin: -8px 0 0 -8px;
   border-radius: 50%;
-  border: 2px solid var(--edge-strong);
-  border-top-color: var(--accent);
-  animation: spin .8s linear infinite;
+  border: 2px solid rgb(var(--text-rgb) / .25);
+  border-top-color: var(--text);
+  animation: spin .7s linear infinite;
 }
+.btn-primary[data-busy="true"]::after { border-color: rgb(28 10 18 / .25); border-top-color: var(--accent-ink); }
+.btn.spin svg { animation: spin .7s var(--ease); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- 登录页 ---------- */
-.login {
-  max-width: 420px;
-  margin: 9vh auto 0;
-  padding: 30px 28px 26px;
-  text-align: left;
+.link-btn {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; margin-left: 6px;
+  border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-3);
+  cursor: pointer; vertical-align: middle;
+  transition: color .16s var(--ease), background .16s var(--ease);
 }
-.login .brand { margin-bottom: 18px; }
-.login h2 { font-size: 16px; margin: 0 0 6px; }
-.login p { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
-.login .actions { margin-top: 18px; }
-.login .actions .primary { flex: 1; }
+.link-btn svg { width: 15px; height: 15px; }
+.link-btn:hover { color: var(--accent); background: rgb(var(--pink-rgb) / .12); }
+.link-btn:focus-visible { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .28); }
 
-.muted { color: var(--muted); }
-.note {
-  font-size: 12.5px;
-  color: var(--muted);
-  background: rgba(148, 163, 184, .06);
-  border: 1px dashed var(--edge);
-  border-radius: 10px;
-  padding: 9px 12px;
-  margin: 8px 0 2px;
+/* ================= badges / callouts ================= */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px; font-weight: 600; white-space: nowrap;
 }
-.note + .note { margin-top: 8px; }
-.note.warn {
-  border-color: rgba(245, 196, 81, .45);
-  background: rgba(245, 196, 81, .08);
-  color: #ffe3a1;
-}
-#restart-note { margin-top: 10px; }
-#restart-note:empty { display: none; }
-.hidden { display: none !important; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+.badge[data-tone="ok"] { color: var(--ok); border-color: rgb(var(--ok-rgb) / .3); background: rgb(var(--ok-rgb) / .1); }
+.badge[data-tone="warn"] { color: var(--warn); border-color: rgb(var(--warn-rgb) / .32); background: rgb(var(--warn-rgb) / .1); }
+.badge[data-tone="error"] { color: var(--danger); border-color: rgb(var(--danger-rgb) / .32); background: rgb(var(--danger-rgb) / .1); }
 
-/* ---------- 页头 / 页脚 ---------- */
-header.app {
+.callout {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start;
+  padding: 11px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px; line-height: 1.6;
+}
+.callout svg { width: 16px; height: 16px; margin-top: 2px; color: var(--text-3); }
+.callout[data-tone="warn"] { color: var(--warn-ink); border-color: rgb(var(--warn-rgb) / .3); background: rgb(var(--warn-rgb) / .09); }
+.callout[data-tone="warn"] svg { color: var(--warn); }
+
+/* ================= topbar ================= */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--topbar);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: var(--shell); height: 68px; margin: 0 auto; padding: 0 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin-bottom: 20px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--edge);
 }
-header.app .actions { margin-top: 0; }
-footer {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 26px;
+.topbar-actions { display: flex; align-items: center; gap: 6px; }
+#theme-toggle .i-moon { display: none; }
+:root[data-theme="light"] #theme-toggle .i-sun { display: none; }
+:root[data-theme="light"] #theme-toggle .i-moon { display: block; }
+
+/* ================= layout ================= */
+.shell { max-width: var(--shell); margin: 0 auto; padding: 26px 24px 8px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.col { display: grid; gap: 18px; min-width: 0; }
+
+/* ================= stat tiles ================= */
+.stat {
+  position: relative;
+  min-width: 0;
+  padding: 15px 17px 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--sheen), var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color .2s var(--ease), transform .2s var(--ease);
+}
+.stat:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.stat-label { font-size: 12.5px; color: var(--text-3); letter-spacing: .02em; }
+.stat-icon {
+  width: 28px; height: 28px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  color: var(--accent);
+  background: rgb(var(--pink-rgb) / .12);
+}
+.stat-icon svg { width: 16px; height: 16px; }
+.stat-icon[data-tone="blue"] { color: var(--blue); background: rgb(var(--blue-rgb) / .13); }
+.stat-icon[data-tone="ok"] { color: var(--ok); background: rgb(var(--ok-rgb) / .13); }
+.stat-icon[data-tone="warn"] { color: var(--warn); background: rgb(var(--warn-rgb) / .13); }
+.stat-icon[data-tone="off"] { color: var(--text-3); background: rgb(var(--text-rgb) / .07); }
+.stat-value {
+  font-size: 24px; font-weight: 680; line-height: 1.2; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stat-sub {
+  margin-top: 5px;
+  font-size: 12px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ================= cards ================= */
+.card {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  background: var(--sheen), var(--surface);
+  box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px 20px 14px;
+}
+.card-title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; letter-spacing: .01em; }
+.card-title svg { width: 18px; height: 18px; color: var(--accent); }
+.card-body { padding: 0 20px 20px; }
+.card-foot {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.card-summary { list-style: none; cursor: pointer; border-radius: var(--r-xl); transition: background .16s var(--ease); }
+.card-summary::-webkit-details-marker { display: none; }
+.card-summary:hover { background: rgb(var(--text-rgb) / .025); }
+.card-summary:focus-visible { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .28); }
+.summary-right { display: flex; align-items: center; gap: 10px; }
+.chev { width: 16px; height: 16px; color: var(--text-3); transition: transform .22s var(--ease); }
+details[open] .chev { transform: rotate(180deg); }
+details[open] .card-summary { padding-bottom: 12px; }
+
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+/* ================= account: QR ================= */
+.qr-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; }
+.qr-col { display: grid; justify-items: center; gap: 12px; }
+.qr-wrap {
+  --c: rgb(var(--pink-rgb) / .8);
+  --c2: rgb(var(--blue-rgb) / .8);
+  --l: 20px;
+  --t: 2px;
+  padding: 12px;
+  background:
+    linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t) no-repeat,
+    linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c2), var(--c2)) right top / var(--l) var(--t) no-repeat,
+    linear-gradient(var(--c2), var(--c2)) right top / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c2), var(--c2)) left bottom / var(--l) var(--t) no-repeat,
+    linear-gradient(var(--c2), var(--c2)) left bottom / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--t) no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / var(--t) var(--l) no-repeat;
+}
+.qr {
+  position: relative;
+  width: 204px; height: 204px;
+  display: grid; place-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 18px 36px -18px rgb(0 0 0 / .65);
+}
+.qr-svg { width: 100%; height: 100%; }
+.qr-svg svg { width: 100%; height: 100%; display: block; }
+.qr[data-state="idle"] .qr-svg,
+.qr[data-state="loading"] .qr-svg { display: none; }
+.qr-placeholder {
+  display: grid; justify-items: center; gap: 10px;
+  color: #8b93a3;
+  font-size: 12.5px;
   text-align: center;
 }
-code {
-  background: var(--inset);
-  border: 1px solid var(--edge);
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 12.5px;
+.qr-placeholder svg { width: 46px; height: 46px; stroke-width: 1.3; color: #c3c9d4; }
+.qr[data-state="active"] .qr-placeholder,
+.qr[data-state="scanned"] .qr-placeholder,
+.qr[data-state="expired"] .qr-placeholder,
+.qr[data-state="error"] .qr-placeholder { display: none; }
+.qr[data-state="loading"] .qr-placeholder svg { color: var(--accent-fill); animation: spin 1s linear infinite; }
+.qr::after {
+  content: '';
+  position: absolute; left: 8px; right: 8px; top: 0;
+  height: 34px;
+  border-bottom: 2px solid rgb(var(--pink-rgb) / .95);
+  background: linear-gradient(180deg, rgb(var(--pink-rgb) / 0), rgb(var(--pink-rgb) / .2));
+  opacity: 0;
+  transform: translateY(-40px);
 }
-@media (max-width: 560px) {
-  .wrap { padding: 22px 14px 40px; }
-  header.app { flex-direction: column; align-items: flex-start; }
-  .login { margin-top: 5vh; }
+.qr[data-state="active"]::after { opacity: 1; animation: scan 2.6s ease-in-out infinite; }
+@keyframes scan { 0% { transform: translateY(-40px); } 100% { transform: translateY(210px); } }
+.qr-overlay {
+  position: absolute; inset: 0;
+  display: none; place-items: center; align-content: center; gap: 10px;
+  padding: 14px;
+  background: rgb(255 255 255 / .93);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  color: #14171f;
+  font-size: 13px; font-weight: 600; text-align: center; line-height: 1.45;
+}
+.qr[data-state="scanned"] .qr-overlay,
+.qr[data-state="expired"] .qr-overlay,
+.qr[data-state="error"] .qr-overlay { display: grid; }
+.qr-overlay-icon {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(140deg, #fb7299, #3aa9e9);
+}
+.qr[data-state="expired"] .qr-overlay-icon,
+.qr[data-state="error"] .qr-overlay-icon { background: #98a1b1; }
+.qr-overlay-icon svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.qr-meta { display: grid; gap: 8px; width: 100%; max-width: 228px; }
+.qr-status { min-height: 20px; font-size: 12.5px; color: var(--text-2); text-align: center; }
+.qr-timer { height: 3px; border-radius: 99px; background: rgb(var(--text-rgb) / .1); overflow: hidden; }
+.qr-timer i {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, var(--accent-fill), #c56ae6);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 1s linear;
+}
+.qr-side h3 { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+.qr-side p { font-size: 12.5px; color: var(--text-3); margin-bottom: 14px; }
+.steps { list-style: none; padding: 0; display: grid; gap: 9px; margin-bottom: 18px; }
+.steps li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+.steps .n {
+  width: 20px; height: 20px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-size: 11px; font-weight: 680;
+  color: var(--accent);
+  background: rgb(var(--pink-rgb) / .14);
+}
+
+/* ================= account: profile ================= */
+.profile { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.avatar {
+  position: relative;
+  width: 58px; height: 58px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(140deg, #fb7299, #c56ae6 55%, #3aa9e9);
+  color: #fff;
+  font-size: 21px; font-weight: 680;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgb(var(--pink-rgb) / .45);
+}
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profile-main { min-width: 0; }
+.profile-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 17px; font-weight: 680; line-height: 1.3; }
+.tag {
+  font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1;
+  padding: 3px 6px; border-radius: 6px;
+}
+.tag-lv { color: var(--blue); background: rgb(var(--blue-rgb) / .15); }
+.tag-vip { color: var(--accent); background: rgb(var(--pink-rgb) / .15); }
+.profile-meta { margin-top: 4px; font-size: 12.5px; color: var(--text-3); font-family: var(--font-mono); word-break: break-all; }
+.profile-sign {
+  margin-top: 12px;
+  font-size: 12.5px; color: var(--text-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.metric { padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.metric b { display: block; font-size: 17px; font-weight: 680; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.metric span { font-size: 11.5px; color: var(--text-3); }
+.profile-panel .actions { margin-top: 18px; }
+
+/* ================= key/value list ================= */
+.kv-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; }
+.kv-row + .kv-row { border-top: 1px dashed var(--line); }
+.kv-row dt { color: var(--text-3); font-size: 13px; }
+.kv-row dd { text-align: right; font-size: 13px; word-break: break-all; }
+.kv-row dd[data-tone="ok"] { color: var(--ok); }
+.kv-row dd[data-tone="warn"] { color: var(--warn); }
+.kv-row dd[data-tone="off"] { color: var(--text-3); }
+.kv .callout { margin-top: 12px; }
+
+/* ================= settings ================= */
+.field-row, .switch-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  padding: 12px 0;
+}
+.field-row + .field-row, .field-row + .switch-row, .switch-row + .switch-row { border-top: 1px dashed var(--line); }
+.field-label { font-size: 13.5px; font-weight: 560; }
+.field-hint { margin-top: 2px; font-size: 12px; color: var(--text-3); }
+.switch-row { position: relative; padding: 14px 12px; margin: 0 -12px; border-radius: var(--r-md); transition: background .2s var(--ease); }
+.switch-row + .switch-row { border-top: 0; }
+.switch-row.is-on { background: rgb(var(--pink-rgb) / .055); }
+.switch-row.is-hot { background: rgb(var(--warn-rgb) / .075); }
+.switch-row.is-hot .field-label::after {
+  content: '公开可见';
+  margin-left: 8px;
+  font-size: 11px; font-weight: 650;
+  color: var(--warn);
+  padding: 2px 6px; border-radius: 6px;
+  background: rgb(var(--warn-rgb) / .14);
+}
+.switch {
+  -webkit-appearance: none; appearance: none;
+  position: relative;
+  width: 44px; height: 26px; flex: none; margin: 0;
+  border-radius: 99px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background .22s var(--ease), border-color .22s var(--ease);
+}
+.switch::after {
+  content: '';
+  position: absolute; top: 2px; left: 2px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+  transition: transform .24s var(--ease);
+}
+.switch:checked { background: var(--accent-fill); border-color: transparent; }
+.switch:checked::after { transform: translateX(18px); }
+.switch:focus-visible { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .3); }
+.switch:disabled { opacity: .5; cursor: not-allowed; }
+#comment-note { margin-top: 10px; }
+
+.stepper {
+  display: inline-flex; align-items: center;
+  height: 38px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-2);
+  background: var(--inset);
+  overflow: hidden;
+  transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.stepper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .18); }
+.stepper button {
+  width: 34px; height: 100%;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--text-2);
+  cursor: pointer;
+  transition: color .16s var(--ease), background .16s var(--ease);
+}
+.stepper button svg { width: 15px; height: 15px; }
+.stepper button:hover { color: var(--accent); background: rgb(var(--pink-rgb) / .1); }
+.stepper button:active { background: rgb(var(--pink-rgb) / .16); }
+.stepper input {
+  width: 62px; height: 100%;
+  border: 0; background: transparent; color: var(--text);
+  text-align: center;
+  font: 600 14px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.stepper input:focus { outline: none; }
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.dirty { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--warn); }
+.dirty i { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+
+/* ================= forms ================= */
+.label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.stack { display: grid; gap: 12px; }
+.stack .actions { margin-top: 4px; }
+.input {
+  width: 100%; height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-2);
+  background: var(--inset);
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.input::placeholder { color: var(--text-3); }
+.input:hover { border-color: var(--line-3); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .18); }
+.affix { position: relative; }
+.affix .input { padding-right: 42px; }
+.affix-btn {
+  position: absolute; top: 50%; right: 5px;
+  width: 30px; height: 30px; margin-top: -15px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-3);
+  cursor: pointer;
+  transition: color .16s var(--ease), background .16s var(--ease);
+}
+.affix-btn svg { width: 17px; height: 17px; }
+.affix-btn:hover { color: var(--text); background: var(--hover); }
+.affix-btn:focus-visible { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / .28); }
+
+/* ================= auth ================= */
+.auth { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 36px 16px; }
+.auth-card {
+  position: relative;
+  width: min(400px, 100%);
+  padding: 30px 28px 24px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--sheen), var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: rise .5s var(--ease) both;
+}
+.auth-card::before {
+  content: '';
+  position: absolute; left: 28px; right: 28px; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--pink-rgb) / .8), rgb(var(--blue-rgb) / .8), transparent);
+}
+.auth-card .brand { margin-bottom: 22px; }
+.auth-title { font-size: 17px; font-weight: 680; margin-bottom: 4px; }
+.auth-hint { font-size: 12.5px; color: var(--text-3); margin-bottom: 18px; }
+.auth-msg { min-height: 20px; margin: 10px 0 12px; font-size: 12.5px; color: var(--danger); }
+.auth-foot { margin-top: 16px; font-size: 11.5px; color: var(--text-3); text-align: center; }
+.auth-card.shake { animation: shake .38s var(--ease); }
+@keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rain i {
+  position: absolute; top: -20vh; left: var(--x);
+  width: 1.5px; height: var(--h);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgb(var(--rain-rgb) / 0), rgb(var(--rain-rgb) / .55));
+  opacity: var(--o);
+  transform: translate3d(0, -20vh, 0) rotate(14deg);
+  animation: rain var(--d) linear var(--dl) infinite;
+  will-change: transform;
+}
+@keyframes rain { to { transform: translate3d(-16vh, 130vh, 0) rotate(14deg); } }
+
+/* ================= footer ================= */
+.foot {
+  max-width: var(--shell); margin: 0 auto;
+  padding: 26px 24px 44px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px;
+  font-size: 12px; color: var(--text-3);
+}
+.foot .sep { opacity: .45; }
+
+/* ================= toasts ================= */
+.toasts {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60;
+  display: grid; gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start;
+  padding: 12px 12px 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  font-size: 13px; line-height: 1.5;
+  animation: toast-in .3s var(--ease) both;
+}
+.toast > svg { width: 17px; height: 17px; margin-top: 1px; color: var(--text-3); }
+.toast[data-tone="ok"] { border-color: rgb(var(--ok-rgb) / .35); }
+.toast[data-tone="ok"] > svg { color: var(--ok); }
+.toast[data-tone="warn"] { border-color: rgb(var(--warn-rgb) / .38); }
+.toast[data-tone="warn"] > svg { color: var(--warn); }
+.toast[data-tone="error"] { border-color: rgb(var(--danger-rgb) / .4); }
+.toast[data-tone="error"] > svg { color: var(--danger); }
+.toast-text { word-break: break-word; }
+.toast-x {
+  width: 24px; height: 24px; margin: -2px -2px 0 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-3);
+  cursor: pointer;
+}
+.toast-x svg { width: 14px; height: 14px; }
+.toast-x:hover { color: var(--text); background: var(--hover); }
+.toast.out { animation: toast-out .22s ease forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+
+/* ================= modal ================= */
+.modal {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+}
+.modal[open] { animation: pop .24s var(--ease); }
+.modal::backdrop { background: rgb(3 5 9 / .62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.modal-inner { padding: 22px 22px 18px; display: grid; gap: 8px; }
+.modal-inner h3 { font-size: 16px; font-weight: 680; }
+.modal-inner p { font-size: 13px; color: var(--text-2); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+/* ================= motion ================= */
+.enter { animation: rise .55s var(--ease) both; animation-delay: var(--d, 0s); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ================= responsive ================= */
+@media (max-width: 960px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .col { display: contents; }
+  #card-account { order: 1; }
+  #card-settings { order: 2; }
+  #card-service { order: 3; }
+  #card-security { order: 4; }
+}
+@media (max-width: 620px) {
+  .topbar-inner { height: 60px; padding: 0 14px; }
+  .shell { padding: 18px 14px 4px; }
+  .foot { padding: 22px 14px 36px; }
+  .brand-tag, .brand-sub .sep, #brand-uptime { display: none; }
+  .hide-sm { display: none; }
+  .btn { padding: 0 12px; }
+  .btn-icon { padding: 0; }
+  .card-head { padding: 16px 16px 12px; }
+  .card-body { padding: 0 16px 16px; }
+  .card-foot { padding: 12px 16px; }
+  .qr-panel { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 18px; }
+  .qr-side { display: grid; justify-items: center; }
+  .steps { justify-items: start; text-align: left; }
+  .stat { padding: 13px 14px 14px; }
+  .stat-value { font-size: 20px; }
+  .kv-row { grid-template-columns: 76px minmax(0, 1fr); }
+  .toasts { right: 16px; left: 16px; bottom: 16px; width: auto; }
+}
+@media (max-width: 380px) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .rain { display: none; }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div id="auth-panel" class="login card hidden">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M12 3C6.9 3 3 6.7 3 11.2c0 .4.3.8.8.8h16.4c.5 0 .8-.4.8-.8C21 6.7 17.1 3 12 3z" fill="#fff"/>
-          <path d="M12 12v6.4a2.1 2.1 0 0 1-4.2 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="6.2" cy="19.4" r="1.1" fill="#fff"/>
-          <circle cx="18.6" cy="19.8" r="1" fill="#fff"/>
-        </svg>
-      </span>
-      <div>
-        <h1>未雨 <span>MCP</span></h1>
-        <div class="sub">Bilibili 查询服务管理台</div>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-umbrella" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 2.6C6.8 2.6 2.6 6.3 2.6 11.2c0 .45.36.8.8.8h.5c.5 0 .9-.32 1.06-.78.3-.87 1.1-1.48 2.08-1.48s1.78.61 2.08 1.48c.16.46.56.78 1.06.78h3.64c.5 0 .9-.32 1.06-.78.3-.87 1.1-1.48 2.08-1.48s1.78.61 2.08 1.48c.16.46.56.78 1.06.78h.5c.44 0 .8-.35.8-.8C21.4 6.3 17.2 2.6 12 2.6z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 11.6v6.1a2.3 2.3 0 0 1-4.6 0"/>
+      <circle fill="currentColor" stroke="none" cx="19.3" cy="18.2" r="1.05"/>
+      <circle fill="currentColor" stroke="none" cx="4.5" cy="15.6" r="1.05"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.4-3.5 4.2-5.3 7.5-5.3s6.1 1.8 7.5 5.3"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.1-4.6L16.6 3.9a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.6 18.9z"/><path d="M14.8 5.7l3.5 3.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h8M16.5 7.5H20"/><circle cx="14.2" cy="7.5" r="2.3"/><path d="M4 16.5h3.5M12 16.5h8"/><circle cx="9.8" cy="16.5" r="2.3"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7.2 7.25h.01M7.2 16.75h.01"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.8"/><path d="M10.7 12.3L20 3"/><path d="M16.5 6.5l2.6 2.6"/><path d="M13.6 9.4l2.2 2.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.9 10.6A8 8 0 0 0 5.1 8"/><path d="M5.1 3.5V8h4.5"/><path d="M4.1 13.4A8 8 0 0 0 18.9 16"/><path d="M18.9 20.5V16h-4.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6L7 17M17 7l1.6-1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.2A8.2 8.2 0 1 1 10.8 3.5a7.2 7.2 0 0 0 9.7 9.7z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14.5 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/><path d="M9.5 16.5L5 12l4.5-4.5"/><path d="M5 12h9.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.3 14.3H3.7z"/><path d="M12 10v4.2"/><path d="M12 16.6h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8h.01"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"/><path d="M14 14h3v3h-3z"/><path d="M20.5 14v3M14 20.5h3M20.5 20.5h.01"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5v-2a2 2 0 0 1 2-2h2M16 4.5h2a2 2 0 0 1 2 2v2M20 15.5v2a2 2 0 0 1-2 2h-2M8 19.5H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6 5.6 12 5.6 21.4 12 21.4 12 18 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.9 5.9a9.6 9.6 0 0 1 2.1-.3c6 0 9.4 6.4 9.4 6.4a16 16 0 0 1-2.7 3.5"/><path d="M6.4 7.6A16 16 0 0 0 2.6 12s3.4 6.4 9.4 6.4a9.7 9.7 0 0 0 3.8-.8"/><path d="M9.9 9.9a2.9 2.9 0 0 0 4.1 4.1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  </defs>
+</svg>
+<div class="backdrop" aria-hidden="true"><i></i></div>
+
+<!-- ================= 登录 / 首次设置 ================= -->
+<main id="auth" class="auth" hidden>
+  <div class="rain" id="rain" aria-hidden="true"></div>
+  <section class="auth-card" id="auth-card">
+    <div class="brand brand-lg">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-umbrella"/></svg></span>
+      <div class="brand-text">
+        <h1 class="brand-name">未雨 <em>MCP</em></h1>
+        <div class="brand-sub">Bilibili 查询服务管理台</div>
       </div>
     </div>
-    <h2 id="auth-title" style="font-size:16px;margin:6px 0 4px">管理台登录</h2>
-    <p id="auth-hint">输入管理密码。</p>
-    <label class="field">
-      <span id="auth-label">管理密码</span>
-      <input id="auth-password" type="password" autocomplete="current-password" placeholder="输入管理密码">
-    </label>
-    <div class="actions">
-      <button class="primary" id="auth-submit">登录</button>
+    <h2 class="auth-title" id="auth-title">管理台登录</h2>
+    <p class="auth-hint" id="auth-hint">输入管理密码。</p>
+    <label class="label" for="auth-password" id="auth-label">管理密码</label>
+    <div class="affix">
+      <input class="input" id="auth-password" type="password" autocomplete="current-password" placeholder="输入管理密码">
+      <button class="affix-btn" id="auth-toggle" type="button" aria-label="显示密码" aria-pressed="false"></button>
     </div>
-    <div id="auth-msg" class="msg"></div>
-  </div>
+    <p class="auth-msg" id="auth-msg" role="alert"></p>
+    <button class="btn btn-primary btn-block" id="auth-submit" type="button">登录</button>
+    <p class="auth-foot">管理接口同样使用 Bearer 令牌保护</p>
+  </section>
+</main>
 
-  <div id="app" class="hidden">
-    <header class="app">
+<!-- ================= 管理台 ================= -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
-        <span class="logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 3C6.9 3 3 6.7 3 11.2c0 .4.3.8.8.8h16.4c.5 0 .8-.4.8-.8C21 6.7 17.1 3 12 3z" fill="#fff"/>
-            <path d="M12 12v6.4a2.1 2.1 0 0 1-4.2 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="6.2" cy="19.4" r="1.1" fill="#fff"/>
-            <circle cx="18.6" cy="19.8" r="1" fill="#fff"/>
-          </svg>
-        </span>
-        <div>
-          <h1>未雨 <span>MCP</span> 管理台</h1>
-          <div class="sub" id="header-sub">正在加载…</div>
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-umbrella"/></svg></span>
+        <div class="brand-text">
+          <h1 class="brand-name">未雨 <em>MCP</em><span class="brand-tag">管理台</span></h1>
+          <div class="brand-sub">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="brand-version">v–</span>
+            <span class="sep">·</span>
+            <span id="brand-uptime">正在加载…</span>
+          </div>
         </div>
       </div>
-      <div class="actions">
-        <button id="refresh">刷新</button>
-        <button class="danger" id="token-logout">退出管理台</button>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-toggle" type="button" aria-label="切换到浅色主题" title="切换主题">
+          <svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="refresh" type="button" aria-label="刷新状态" title="刷新状态">
+          <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span class="hide-sm">刷新</span>
+        </button>
+        <button class="btn btn-ghost" id="token-logout" type="button" aria-label="退出管理台" title="退出管理台">
+          <svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span class="hide-sm">退出管理台</span>
+        </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <div id="msg" class="msg"></div>
+  <main class="shell">
+    <section class="stats" aria-label="服务概览">
+      <article class="stat enter" style="--d:0s">
+        <div class="stat-top">
+          <span class="stat-label">运行时长</span>
+          <span class="stat-icon" data-tone="blue"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span>
+        </div>
+        <div class="stat-value" id="stat-uptime">–</div>
+        <div class="stat-sub" id="stat-uptime-sub">等待服务响应</div>
+      </article>
+      <article class="stat enter" style="--d:.05s">
+        <div class="stat-top">
+          <span class="stat-label">已注册工具</span>
+          <span class="stat-icon"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span>
+        </div>
+        <div class="stat-value" id="stat-tools">–</div>
+        <div class="stat-sub" id="stat-tools-sub">只读 / 含写入</div>
+      </article>
+      <article class="stat enter" style="--d:.1s">
+        <div class="stat-top">
+          <span class="stat-label">B站账号</span>
+          <span class="stat-icon" id="stat-account-icon" data-tone="off"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+        </div>
+        <div class="stat-value" id="stat-account">–</div>
+        <div class="stat-sub" id="stat-account-sub">–</div>
+      </article>
+      <article class="stat enter" style="--d:.15s">
+        <div class="stat-top">
+          <span class="stat-label">写入能力</span>
+          <span class="stat-icon" id="stat-write-icon" data-tone="off"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span>
+        </div>
+        <div class="stat-value" id="stat-write">–</div>
+        <div class="stat-sub" id="stat-write-sub">–</div>
+      </article>
+    </section>
 
     <div class="grid">
-      <section class="card">
-        <h2>服务状态</h2>
-        <div class="row"><span class="label">版本</span><span class="value" id="version">-</span></div>
-        <div class="row"><span class="label">运行时长</span><span class="value" id="uptime">-</span></div>
-        <div class="row"><span class="label">工具</span><span class="value" id="tools">-</span></div>
-        <div class="row"><span class="label">B站登录</span><span class="value" id="credential">-</span></div>
-        <div class="row"><span class="label">写入能力</span><span class="value" id="write">-</span></div>
-        <div class="row"><span class="label">评论写入</span><span class="value" id="comment">-</span></div>
-        <div class="row"><span class="label">数据目录</span><span class="value" id="data-dir">-</span></div>
-        <div class="row"><span class="label">管理密码</span><span class="value" id="admin-password">-</span></div>
-      </section>
+      <div class="col">
+        <section class="card enter" id="card-account" style="--d:.12s">
+          <header class="card-head">
+            <h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>B站账号</h2>
+            <span class="badge" id="account-badge" data-tone="off">未登录</span>
+          </header>
+          <div class="card-body">
+            <div class="qr-panel" id="qr-panel">
+              <div class="qr-col">
+                <div class="qr-wrap">
+                  <div class="qr" id="qr" data-state="idle">
+                    <div class="qr-svg" id="qr-svg"></div>
+                    <div class="qr-placeholder">
+                      <svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>
+                      <span id="qr-placeholder-text">点击生成二维码</span>
+                    </div>
+                    <div class="qr-overlay">
+                      <span class="qr-overlay-icon" id="qr-overlay-icon"></span>
+                      <span id="qr-overlay-text"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="qr-meta">
+                  <div class="qr-timer" id="qr-timer" hidden><i id="qr-timer-bar"></i></div>
+                  <div class="qr-status" id="qr-status" role="status"></div>
+                </div>
+              </div>
+              <div class="qr-side">
+                <h3 id="qr-title">扫码登录 B站账号</h3>
+                <p>登录后 Cookie 会写入数据目录，只读与写入工具都能使用。</p>
+                <ol class="steps">
+                  <li><span class="n">1</span>打开哔哩哔哩 App</li>
+                  <li><span class="n">2</span>扫描左侧二维码</li>
+                  <li><span class="n">3</span>在手机上确认登录</li>
+                </ol>
+                <div class="actions">
+                  <button class="btn btn-primary" id="qr-start" type="button">生成登录二维码</button>
+                  <button class="btn btn-ghost" id="qr-cancel" type="button" hidden>取消</button>
+                </div>
+              </div>
+            </div>
 
-      <section class="card">
-        <h2>B站扫码登录</h2>
-        <div class="qr-wrap">
-          <div class="qr-box" id="qr-box"><span class="muted">点击下方按钮生成二维码</span></div>
-        </div>
-        <div class="qr-status" id="qr-status"></div>
-        <div class="actions">
-          <button class="primary" id="qr-start">生成登录二维码</button>
-          <button id="verify">验证登录态</button>
-        </div>
-        <div class="row" style="margin-top:8px"><span class="label">当前账号</span><span class="value" id="user">-</span></div>
-        <div class="actions">
-          <button class="danger" id="logout">退出登录</button>
-        </div>
-      </section>
+            <div class="profile-panel" id="profile-panel" hidden>
+              <div class="profile">
+                <span class="avatar" id="avatar">?</span>
+                <div class="profile-main">
+                  <div class="profile-name">
+                    <span id="profile-name">已配置 Cookie</span>
+                    <span class="tag tag-lv" id="profile-lv" hidden></span>
+                    <span class="tag tag-vip" id="profile-vip" hidden>大会员</span>
+                  </div>
+                  <div class="profile-meta" id="profile-meta"></div>
+                </div>
+              </div>
+              <div class="metrics" id="metrics" hidden>
+                <div class="metric"><b id="metric-coins">–</b><span>硬币</span></div>
+                <div class="metric"><b id="metric-following">–</b><span>关注</span></div>
+                <div class="metric"><b id="metric-follower">–</b><span>粉丝</span></div>
+              </div>
+              <p class="profile-sign" id="profile-sign" hidden></p>
+              <div class="actions">
+                <button class="btn" id="verify" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>验证登录态</button>
+                <button class="btn" id="switch-account" type="button"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>切换账号</button>
+                <span class="spacer"></span>
+                <button class="btn btn-danger" id="logout" type="button"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>退出登录</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card enter" id="card-service" style="--d:.2s">
+          <header class="card-head">
+            <h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg>服务信息</h2>
+          </header>
+          <div class="card-body">
+            <dl class="kv">
+              <div class="kv-row"><dt>版本</dt><dd class="mono" id="version">–</dd></div>
+              <div class="kv-row">
+                <dt>数据目录</dt>
+                <dd><span class="mono" id="data-dir">–</span><button class="link-btn" id="copy-data-dir" type="button" aria-label="复制数据目录路径" title="复制路径" hidden><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
+              </div>
+              <div class="kv-row"><dt>持久化</dt><dd id="persistence">–</dd></div>
+              <div class="kv-row"><dt>管理密码</dt><dd id="admin-password">–</dd></div>
+            </dl>
+            <div class="callout" data-tone="warn" id="restart-note" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+              <span>并发数已修改，需要重启容器后生效。</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card enter" id="card-settings" style="--d:.16s">
+          <header class="card-head">
+            <h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>运行设置</h2>
+          </header>
+          <div class="card-body">
+            <div class="field-row">
+              <div>
+                <div class="field-label">每秒查询数</div>
+                <div class="field-hint">0 = 不限 · 上限 100</div>
+              </div>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="减少每秒查询数"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <input id="rate-limit" type="number" inputmode="numeric" min="0" max="100" step="1" data-name="每秒查询数" aria-label="每秒查询数">
+                <button type="button" data-step="1" aria-label="增加每秒查询数"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <div class="field-label">最大并发</div>
+                <div class="field-hint">1 – 64 · 修改后需重启容器</div>
+              </div>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="减少最大并发"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <input id="max-concurrency" type="number" inputmode="numeric" min="1" max="64" step="1" data-name="最大并发" aria-label="最大并发">
+                <button type="button" data-step="1" aria-label="增加最大并发"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <div class="field-label">查询超时</div>
+                <div class="field-hint">1 – 600 秒</div>
+              </div>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="减少查询超时"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <input id="timeout-secs" type="number" inputmode="numeric" min="1" max="600" step="1" data-name="查询超时" aria-label="查询超时（秒）">
+                <button type="button" data-step="1" aria-label="增加查询超时"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+            <div class="switch-row" id="write-row">
+              <div>
+                <label class="field-label" for="allow-write">互动写入工具</label>
+                <div class="field-hint">点赞 / 投币 / 收藏 / 稍后再看，需要 Cookie 含 bili_jct</div>
+              </div>
+              <input class="switch" id="allow-write" type="checkbox" role="switch">
+            </div>
+            <div class="switch-row" id="comment-row">
+              <div>
+                <label class="field-label" for="allow-comment">评论工具</label>
+                <div class="field-hint">公开发表评论、回复与 @ 用户</div>
+              </div>
+              <input class="switch" id="allow-comment" type="checkbox" role="switch">
+            </div>
+            <div class="callout" id="comment-note">
+              <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+              <span>评论会以真实账号公开发言，回复和 @ 会给对方发送通知；此开关独立于互动写入，建议只在需要时开启。</span>
+            </div>
+          </div>
+          <footer class="card-foot">
+            <span class="dirty" id="settings-dirty" hidden><i></i>有未保存的修改</span>
+            <span class="spacer"></span>
+            <button class="btn btn-primary" id="save-settings" type="button">保存设置</button>
+          </footer>
+        </section>
+
+        <section class="card enter" id="card-security" style="--d:.24s">
+          <details id="pw-details">
+            <summary class="card-head card-summary">
+              <h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>管理密码</h2>
+              <span class="summary-right">
+                <span class="badge" id="pw-badge" data-tone="ok">已自定义</span>
+                <svg class="ic chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </span>
+            </summary>
+            <div class="card-body">
+              <div class="callout" data-tone="warn" id="pw-note" hidden style="margin-bottom:14px">
+                <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+                <span>当前使用默认密码 admin，建议立即修改。</span>
+              </div>
+              <div class="stack">
+                <div>
+                  <label class="label" for="current-password">当前密码</label>
+                  <input class="input" id="current-password" type="password" autocomplete="current-password">
+                </div>
+                <div>
+                  <label class="label" for="new-password">新密码</label>
+                  <input class="input" id="new-password" type="password" autocomplete="new-password" placeholder="至少 4 个字符">
+                </div>
+                <div>
+                  <label class="label" for="confirm-password">确认新密码</label>
+                  <input class="input" id="confirm-password" type="password" autocomplete="new-password">
+                </div>
+                <div class="actions">
+                  <button class="btn btn-primary" id="change-password" type="button">修改管理密码</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
     </div>
+  </main>
 
-    <section class="card">
-      <h2>运行设置</h2>
-      <div class="grid">
-        <label class="field">
-          <span>每秒查询数（0 = 不限）</span>
-          <input id="rate-limit" type="number" min="0" max="100" step="1">
-        </label>
-        <label class="field">
-          <span>最大并发（修改后需重启容器）</span>
-          <input id="max-concurrency" type="number" min="1" max="64" step="1">
-        </label>
-        <label class="field">
-          <span>查询超时（秒）</span>
-          <input id="timeout-secs" type="number" min="1" max="600" step="1">
-        </label>
-      </div>
-      <label class="check">
-        <input id="allow-write" type="checkbox">
-        <span>启用互动写入工具（点赞 / 投币 / 收藏 / 稍后再看）</span>
-      </label>
-      <label class="check">
-        <input id="allow-comment" type="checkbox">
-        <span>启用评论工具（公开评论 / 回复 / @用户）</span>
-      </label>
-      <div class="note">
-        评论会以真实账号公开发言，回复和 @ 会给对方发送通知；此开关独立于互动写入，建议只在需要时开启。
-      </div>
-      <div class="note" id="restart-note"></div>
-      <div class="actions">
-        <button class="primary" id="save-settings">保存设置</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>管理密码</h2>
-      <div class="note" id="password-note" style="display:none"></div>
-      <div class="grid">
-        <label class="field">
-          <span>当前密码</span>
-          <input id="current-password" type="password" autocomplete="current-password">
-        </label>
-        <label class="field">
-          <span>新密码</span>
-          <input id="new-password" type="password" autocomplete="new-password">
-        </label>
-        <label class="field">
-          <span>确认新密码</span>
-          <input id="confirm-password" type="password" autocomplete="new-password">
-        </label>
-      </div>
-      <div class="actions">
-        <button class="primary" id="change-password">修改管理密码</button>
-      </div>
-    </section>
-
-    <footer>未雨 MCP · 管理接口同样使用 Bearer 令牌保护</footer>
-  </div>
+  <footer class="foot">
+    <span>未雨 MCP</span><span class="sep">·</span>
+    <span>管理接口同样使用 Bearer 令牌保护</span><span class="sep">·</span>
+    <span>会话有效期 12 小时</span>
+  </footer>
 </div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<dialog class="modal" id="modal" aria-labelledby="modal-title">
+  <form method="dialog" class="modal-inner">
+    <h3 id="modal-title">确认操作</h3>
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button class="btn" type="submit" value="cancel">取消</button>
+      <button class="btn btn-danger" id="modal-ok" type="submit" value="ok">确认</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p style="padding:24px;text-align:center">管理台需要启用 JavaScript。</p></noscript>
 
 <script>
 (() => {
+  'use strict';
+
   const $ = (id) => document.getElementById(id);
   const SESSION_KEY = 'weiyu_admin_session';
-  let session = sessionStorage.getItem(SESSION_KEY) || '';
+  const THEME_KEY = 'weiyu_admin_theme';
+
+  const store = {
+    get(key) { try { return sessionStorage.getItem(key); } catch (_) { return null; } },
+    set(key, value) { try { sessionStorage.setItem(key, value); } catch (_) {} },
+    del(key) { try { sessionStorage.removeItem(key); } catch (_) {} },
+  };
+
+  let session = store.get(SESSION_KEY) || '';
+  store.del('weiyu_admin_token');
+
   let authMode = 'login';
-  let qrKey = null;
-  let pollTimer = null;
+  let status = null;      // 最近一次 /admin/api/status
+  let statusAt = 0;       // 拉取时刻，用于运行时长实时跳动
+  let user = null;        // 验证通过后的账号信息
+  let qrOpen = false;     // 已登录时是否展开扫码面板（切换账号）
+  let baseline = null;    // 服务端当前设置，用于「未保存」判断
+  let formInit = false;   // 首次渲染必须填充表单（空值会被误判为脏）
+  let uptimeTimer = null;
+  let pwAutoOpened = false;
+  const qr = { key: null, expiresAt: 0, total: 0, pollTimer: null, tickTimer: null };
 
-  sessionStorage.removeItem('weiyu_admin_token');
+  const RANGES = {
+    'rate-limit': [0, 100],
+    'max-concurrency': [1, 64],
+    'timeout-secs': [1, 600],
+  };
+  const SETTING_KEYS = ['rate_limit', 'max_concurrency', 'timeout_secs', 'allow_write', 'allow_comment'];
+  const TOAST_ICON = { ok: 'check', warn: 'alert', error: 'alert', info: 'info' };
 
-  let msgTimer = null;
-  function showMsg(text, kind) {
-    const el = $('msg');
-    el.className = 'msg show' + (kind ? ' ' + kind : '');
-    el.textContent = text;
-    if (msgTimer) clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => {
-      el.className = 'msg';
-      el.textContent = '';
-    }, 8000);
+  const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const pad = (n) => String(n).padStart(2, '0');
+
+  /* ---------- 提示 ---------- */
+  function toast(text, kind = 'info') {
+    const host = $('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.dataset.tone = kind;
+    el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    el.innerHTML = `${icon(TOAST_ICON[kind] || 'info')}<span class="toast-text"></span><button type="button" class="toast-x" aria-label="关闭提示">${icon('x')}</button>`;
+    el.querySelector('.toast-text').textContent = text;
+    let timer = null;
+    const dismiss = () => {
+      if (el.classList.contains('out')) return;
+      clearTimeout(timer);
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 240);
+    };
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(dismiss, ms); };
+    el.querySelector('.toast-x').addEventListener('click', dismiss);
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', () => arm(2500));
+    host.appendChild(el);
+    while (host.children.length > 4) host.firstElementChild.remove();
+    arm(kind === 'error' ? 8000 : 5200);
   }
-  function clearMsg() {
-    if (msgTimer) clearTimeout(msgTimer);
-    msgTimer = null;
-    const el = $('msg');
-    el.className = 'msg';
-    el.textContent = '';
+
+  function setBusy(btn, busy) {
+    if (!btn) return;
+    btn.dataset.busy = busy ? 'true' : 'false';
+    btn.disabled = !!busy;
   }
-  function showAuthError(text) {
+
+  function authError(text) {
     const el = $('auth-msg');
-    el.className = 'msg show error';
     el.textContent = text;
+    const card = $('auth-card');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
   }
-  function setState(id, state) {
-    const el = $(id);
-    if (state) el.dataset.state = state;
-    else delete el.dataset.state;
+
+  function confirmDialog({ title, text, confirm, danger }) {
+    return new Promise((resolve) => {
+      const dlg = $('modal');
+      if (!dlg || typeof dlg.showModal !== 'function') {
+        resolve(window.confirm(text));
+        return;
+      }
+      $('modal-title').textContent = title;
+      $('modal-text').textContent = text;
+      const ok = $('modal-ok');
+      ok.textContent = confirm;
+      ok.classList.toggle('btn-danger', !!danger);
+      ok.classList.toggle('btn-primary', !danger);
+      const onClose = () => {
+        dlg.removeEventListener('close', onClose);
+        resolve(dlg.returnValue === 'ok');
+      };
+      dlg.addEventListener('close', onClose);
+      dlg.returnValue = '';
+      dlg.showModal();
+    });
   }
-  function showAuthMode(mode) {
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    area.remove();
+    return ok;
+  }
+
+  /* ---------- 格式化 ---------- */
+  function fmtUptime(seconds) {
+    const sec = Math.max(0, Math.floor(Number(seconds) || 0));
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return `${d} 天 ${h} 小时`;
+    if (h > 0) return `${h} 小时 ${m} 分`;
+    if (m > 0) return `${m} 分 ${sec % 60} 秒`;
+    return `${sec} 秒`;
+  }
+
+  function fmtCount(value) {
+    const n = Number(value) || 0;
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万';
+    return String(Math.round(n));
+  }
+
+  function sourceLabel(source) {
+    if (source === 'data') return '数据目录 Cookie';
+    if (source === 'env') return '只读 Cookie 文件';
+    return '未配置 Cookie';
+  }
+
+  /* ---------- 主题 ---------- */
+  function storedTheme() {
+    try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; }
+  }
+
+  function applyTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'light' ? '#f3f4f7' : '#090b10');
+    const label = next === 'light' ? '切换到深色主题' : '切换到浅色主题';
+    $('theme-toggle').setAttribute('aria-label', label);
+    $('theme-toggle').setAttribute('title', label);
+  }
+
+  /* ---------- 视图切换 ---------- */
+  function setPasswordVisible(visible) {
+    const input = $('auth-password');
+    input.type = visible ? 'text' : 'password';
+    const btn = $('auth-toggle');
+    btn.setAttribute('aria-pressed', String(visible));
+    btn.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
+    btn.innerHTML = icon(visible ? 'eye-off' : 'eye');
+  }
+
+  function showAuth(mode) {
     authMode = mode;
-    clearMsg();
-    $('auth-panel').classList.remove('hidden');
-    $('app').classList.add('hidden');
-    const msg = $('auth-msg');
-    msg.className = 'msg';
-    msg.textContent = '';
+    stopQr();
+    stopUptime();
+    $('app').hidden = true;
+    $('auth').hidden = false;
+    document.title = mode === 'setup' ? '设置管理密码 · 未雨 MCP' : '登录 · 未雨 MCP';
+    $('auth-msg').textContent = '';
+    const input = $('auth-password');
     if (mode === 'setup') {
       $('auth-title').textContent = '设置管理密码';
       $('auth-hint').textContent =
         '首次使用，请设置管理密码。默认 admin，可直接使用或修改；建议设置后尽快改成你自己的密码。';
       $('auth-label').textContent = '新管理密码';
-      $('auth-password').value = 'admin';
-      $('auth-password').placeholder = '默认 admin';
-      $('auth-password').autocomplete = 'new-password';
+      input.value = 'admin';
+      input.placeholder = '默认 admin';
+      input.autocomplete = 'new-password';
       $('auth-submit').textContent = '保存并进入';
     } else {
       $('auth-title').textContent = '管理台登录';
       $('auth-hint').textContent = '输入管理密码。';
       $('auth-label').textContent = '管理密码';
-      $('auth-password').value = '';
-      $('auth-password').placeholder = '输入管理密码';
-      $('auth-password').autocomplete = 'current-password';
+      input.value = '';
+      input.placeholder = '输入管理密码';
+      input.autocomplete = 'current-password';
       $('auth-submit').textContent = '登录';
     }
-    $('auth-password').focus();
+    setPasswordVisible(false);
+    input.focus();
   }
+
   function showApp() {
-    $('auth-panel').classList.add('hidden');
-    $('app').classList.remove('hidden');
+    $('auth').hidden = true;
+    $('app').hidden = false;
+    document.title = '未雨 MCP 管理台';
+    startUptime();
   }
-  function fmtUptime(seconds) {
-    seconds = Number(seconds || 0);
-    const d = Math.floor(seconds / 86400);
-    const h = Math.floor((seconds % 86400) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    if (d > 0) return `${d} 天 ${h} 小时`;
-    if (h > 0) return `${h} 小时 ${m} 分`;
-    return `${m} 分 ${seconds % 60} 秒`;
-  }
+
+  /* ---------- 请求 ---------- */
   async function api(path, options = {}) {
     const headers = Object.assign({}, options.headers || {});
-    if (session) headers['Authorization'] = 'Bearer ' + session;
+    if (session) headers.Authorization = 'Bearer ' + session;
     if (options.body) headers['Content-Type'] = 'application/json';
     const response = await fetch(path, Object.assign({}, options, { headers }));
     let data = null;
-    try {
-      data = await response.json();
-    } catch (_) {}
+    try { data = await response.json(); } catch (_) {}
     if (response.status === 401) {
       session = '';
-      sessionStorage.removeItem(SESSION_KEY);
-      await loadAuthState();
+      store.del(SESSION_KEY);
+      showAuth('login');
       throw new Error('认证失败，请重新登录');
     }
     if (!response.ok) {
       const error = new Error(
-        (data && data.error && data.error.message) || response.statusText
+        (data && data.error && data.error.message) || response.statusText || '请求失败'
       );
       error.status = response.status;
       error.code = data && data.error && data.error.code;
@@ -566,278 +1382,584 @@ code {
         await refreshStatus();
         return;
       }
-      if (data.needs_setup) {
-        showAuthMode('setup');
-        return;
-      }
-      showAuthMode('login');
+      showAuth(data.needs_setup ? 'setup' : 'login');
     } catch (error) {
-      showAuthMode('login');
-      showAuthError('无法连接服务：' + error.message);
+      showAuth('login');
+      authError('无法连接服务：' + error.message);
     }
   }
 
   async function submitAuth() {
-    const raw = $('auth-password').value.trim();
+    const input = $('auth-password');
+    const raw = input.value.trim();
     const password = raw || (authMode === 'setup' ? 'admin' : '');
     if (!password) {
-      showAuthError('请输入管理密码');
+      authError('请输入管理密码');
+      input.focus();
       return;
     }
-    const path =
-      authMode === 'setup'
-        ? '/admin/api/auth/setup'
-        : '/admin/api/auth/login';
+    const btn = $('auth-submit');
+    setBusy(btn, true);
     try {
-      const response = await fetch(path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
+      const response = await fetch(
+        authMode === 'setup' ? '/admin/api/auth/setup' : '/admin/api/auth/login',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        }
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (
-          data.error &&
-          (data.error.code === 'CONFLICT' || data.error.code === 'SETUP_REQUIRED')
-        ) {
+        if (data.error && (data.error.code === 'CONFLICT' || data.error.code === 'SETUP_REQUIRED')) {
           await loadAuthState();
           return;
         }
-        throw new Error(
-          (data.error && data.error.message) || response.statusText
-        );
+        throw new Error((data.error && data.error.message) || response.statusText || '登录失败');
       }
-      session = data.session;
-      sessionStorage.setItem(SESSION_KEY, session);
-      clearMsg();
+      session = data.session || '';
+      if (session) store.set(SESSION_KEY, session);
       showApp();
       await refreshStatus();
       if (data.using_default_password) {
-        showMsg('已使用默认密码 admin，建议在“管理密码”里尽快修改', 'warn');
+        toast('已使用默认密码 admin，建议在「管理密码」里尽快修改', 'warn');
       }
     } catch (error) {
-      showAuthError(error.message);
+      authError(error.message);
+    } finally {
+      setBusy(btn, false);
     }
   }
 
+  /* ---------- 状态渲染 ---------- */
   async function refreshStatus() {
     try {
       const data = await api('/admin/api/status');
+      status = data;
+      statusAt = Date.now();
       showApp();
-      $('header-sub').textContent = `v${data.version} · uptime ${fmtUptime(
-        data.uptime_secs
-      )}`;
-      $('version').textContent = data.version;
-      $('uptime').textContent = fmtUptime(data.uptime_secs);
-      $('tools').textContent = `${data.read_tools} 只读 / ${data.write_tools} 含写入`;
-      $('credential').textContent = data.credential_configured
-        ? `已配置（${data.credential_source}）`
-        : '未登录';
-      setState('credential', data.credential_configured ? 'ok' : 'error');
-      const writeState = data.write_enabled
-        ? data.write_ready ? 'ok' : 'warn'
-        : 'off';
-      $('write').textContent = data.write_enabled
-        ? data.write_ready
-          ? '已开启，Cookie 可写'
-          : '已开启，但 Cookie 缺少 bili_jct'
-        : '未开启';
-      setState('write', writeState);
-      $('comment').textContent = data.comment_enabled
-        ? data.write_ready
-          ? '已开启，Cookie 可写'
-          : '已开启，但 Cookie 缺少 bili_jct'
-        : '未开启';
-      setState('comment', data.comment_enabled ? writeState : 'off');
-      $('data-dir').textContent = data.data_dir || '未配置（无法持久化）';
-      $('admin-password').textContent = data.using_default_password
-        ? '默认 admin（建议修改）'
-        : '已自定义';
-      setState('admin-password', data.using_default_password ? 'warn' : 'ok');
-      const note = $('password-note');
-      note.textContent = data.using_default_password
-        ? '当前使用默认密码 admin，建议立即修改。'
-        : '';
-      note.style.display = data.using_default_password ? '' : 'none';
-      note.classList.toggle('warn', !!data.using_default_password);
-      $('rate-limit').value = data.settings.rate_limit;
-      $('max-concurrency').value = data.settings.max_concurrency;
-      $('timeout-secs').value = data.settings.timeout_secs;
-      $('allow-write').checked = !!data.settings.allow_write;
-      $('allow-comment').checked = !!data.settings.allow_comment;
-      $('restart-note').textContent = data.restart_required
-        ? '并发数已修改，需要重启容器后生效。'
-        : '';
-      if (!data.credential_configured) $('user').textContent = '-';
+      renderStatus();
+      return data;
     } catch (error) {
-      if (!session) return;
-      showMsg(error.message, 'error');
+      if (session) toast(error.message, 'error');
+      return null;
     }
   }
 
-  async function verifyLogin() {
+  function renderUptime() {
+    if (!status) return;
+    const secs = status.uptime_secs + (Date.now() - statusAt) / 1000;
+    const text = fmtUptime(secs);
+    const started = new Date(Date.now() - secs * 1000);
+    $('stat-uptime').textContent = text;
+    $('stat-uptime-sub').textContent =
+      `启动于 ${pad(started.getMonth() + 1)}-${pad(started.getDate())} ${pad(started.getHours())}:${pad(started.getMinutes())}`;
+    $('brand-uptime').textContent = '已运行 ' + text;
+  }
+
+  function startUptime() {
+    if (uptimeTimer) return;
+    uptimeTimer = setInterval(renderUptime, 1000);
+  }
+
+  function stopUptime() {
+    if (uptimeTimer) clearInterval(uptimeTimer);
+    uptimeTimer = null;
+  }
+
+  function renderStatus() {
+    if (!status) return;
+    const s = status;
+
+    $('brand-version').textContent = 'v' + s.version;
+    $('version').textContent = 'v' + s.version;
+    renderUptime();
+
+    $('stat-tools').textContent = `${s.read_tools} / ${s.write_tools}`;
+
+    $('stat-account').textContent = s.credential_configured ? '已配置' : '未登录';
+    $('stat-account-sub').textContent = sourceLabel(s.credential_source);
+    $('stat-account-icon').dataset.tone = s.credential_configured ? 'ok' : 'off';
+
+    const hot = s.write_enabled || s.comment_enabled;
+    const broken = hot && !s.write_ready;
+    $('stat-write').textContent = s.write_enabled ? '已开启' : '未开启';
+    $('stat-write-sub').textContent = broken
+      ? 'Cookie 缺少 bili_jct'
+      : s.comment_enabled ? '评论写入已开启' : '评论写入未开启';
+    $('stat-write-icon').dataset.tone = broken ? 'warn' : hot ? 'ok' : 'off';
+
+    const dir = $('data-dir');
+    dir.textContent = s.data_dir || '未配置（无法持久化）';
+    dir.dataset.tone = s.data_dir ? '' : 'warn';
+    $('copy-data-dir').hidden = !s.data_dir;
+
+    const persist = $('persistence');
+    persist.textContent = s.persistence ? '可写' : '只读';
+    persist.dataset.tone = s.persistence ? 'ok' : 'warn';
+
+    const pw = $('admin-password');
+    pw.textContent = s.using_default_password ? '默认 admin（建议修改）' : '已自定义';
+    pw.dataset.tone = s.using_default_password ? 'warn' : 'ok';
+
+    const pwBadge = $('pw-badge');
+    pwBadge.textContent = s.using_default_password ? '默认密码' : '已自定义';
+    pwBadge.dataset.tone = s.using_default_password ? 'warn' : 'ok';
+    $('pw-note').hidden = !s.using_default_password;
+    if (s.using_default_password && !pwAutoOpened) {
+      pwAutoOpened = true;
+      $('pw-details').open = true;
+    }
+
+    $('restart-note').hidden = !s.restart_required;
+
+    const next = {};
+    for (const key of SETTING_KEYS) next[key] = s.settings[key];
+    if (!formInit || !isDirty()) fillForm(next);
+    formInit = true;
+    baseline = next;
+    if (!s.credential_configured) user = null;
+    renderAccount();
+    updateFormState();
+  }
+
+  /* ---------- 账号 ---------- */
+  function initial(name) {
+    const chars = Array.from(String(name || '').trim());
+    return chars.length ? chars[0].toUpperCase() : '?';
+  }
+
+  function renderAccount() {
+    if (!status) return;
+    const logged = !!status.credential_configured;
+    const showQr = !logged || qrOpen;
+    $('qr-panel').hidden = !showQr;
+    $('profile-panel').hidden = showQr;
+
+    const badge = $('account-badge');
+    badge.textContent = logged ? '已配置 Cookie' : '未登录';
+    badge.dataset.tone = logged ? 'ok' : 'off';
+
+    $('qr-title').textContent = logged ? '切换 B站账号' : '扫码登录 B站账号';
+    $('qr-cancel').hidden = !logged;
+    if (logged) renderProfile();
+  }
+
+  function renderProfile() {
+    const u = user;
+    const avatar = $('avatar');
+    const face = u && u.face ? String(u.face).replace(/^http:\/\//i, 'https://') : '';
+    if (face) {
+      if (avatar.dataset.src !== face) {
+        avatar.dataset.src = face;
+        avatar.textContent = '';
+        const img = document.createElement('img');
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.loading = 'lazy';
+        img.addEventListener('error', () => { avatar.textContent = initial(u.uname); });
+        img.src = face;
+        avatar.appendChild(img);
+      }
+    } else {
+      avatar.dataset.src = '';
+      avatar.textContent = u ? initial(u.uname) : '?';
+    }
+
+    $('profile-name').textContent = u ? u.uname : '已配置 Cookie';
+    const lv = $('profile-lv');
+    lv.hidden = !(u && u.level);
+    lv.textContent = u && u.level ? 'LV' + u.level : '';
+    $('profile-vip').hidden = !(u && u.vip);
+    $('profile-meta').textContent = u
+      ? 'mid ' + u.mid
+      : sourceLabel(status.credential_source) + ' · 验证登录态后显示账号';
+
+    $('metrics').hidden = !u;
+    if (u) {
+      $('metric-coins').textContent = fmtCount(u.coins);
+      $('metric-following').textContent = fmtCount(u.following);
+      $('metric-follower').textContent = fmtCount(u.follower);
+    }
+    const sign = $('profile-sign');
+    sign.hidden = !(u && u.sign);
+    sign.textContent = u && u.sign ? u.sign : '';
+  }
+
+  async function verifyLogin(options = {}) {
+    const btn = $('verify');
+    setBusy(btn, true);
     try {
       const data = await api('/admin/api/login/verify', { method: 'POST' });
-      $('user').textContent = `${data.user.uname} (mid ${data.user.mid})`;
-      showMsg('登录态有效', 'ok');
+      user = data.user || null;
+      renderAccount();
+      if (!options.silent) toast('登录态有效', 'ok');
+      return true;
     } catch (error) {
-      showMsg(error.message, 'warn');
+      user = null;
+      renderAccount();
+      toast(error.message, 'warn');
+      return false;
+    } finally {
+      setBusy(btn, false);
     }
   }
 
-  function stopPolling() {
-    if (pollTimer) clearTimeout(pollTimer);
-    pollTimer = null;
-    qrKey = null;
-    $('qr-status').classList.remove('on');
+  async function askLogout() {
+    const ok = await confirmDialog({
+      title: '退出 B站登录？',
+      text: '会清除服务器数据目录中的 Cookie，之后需要重新扫码登录。',
+      confirm: '退出登录',
+      danger: true,
+    });
+    if (!ok) return;
+    const btn = $('logout');
+    setBusy(btn, true);
+    try {
+      const data = await api('/admin/api/logout', { method: 'POST' });
+      stopQr();
+      setQrState('idle');
+      user = null;
+      qrOpen = false;
+      await refreshStatus();
+      toast(data.warning || '已退出 B站登录', data.warning ? 'warn' : 'ok');
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      setBusy(btn, false);
+    }
   }
 
-  async function pollLogin() {
-    if (!qrKey || !session) return;
+  /* ---------- 扫码登录 ---------- */
+  function setQrState(state, text) {
+    $('qr').dataset.state = state;
+    $('qr-status').textContent = text || '';
+    const overlay = {
+      scanned: ['check', '已扫码，请在手机上确认'],
+      expired: ['clock', '二维码已过期'],
+      error: ['alert', '二维码不可用'],
+    }[state];
+    $('qr-overlay-icon').innerHTML = overlay ? icon(overlay[0]) : '';
+    $('qr-overlay-text').textContent = overlay ? overlay[1] : '';
+    $('qr-placeholder-text').textContent = state === 'loading' ? '正在生成…' : '点击生成二维码';
+    $('qr-start').textContent = {
+      idle: '生成登录二维码',
+      loading: '正在生成…',
+      active: '重新生成二维码',
+      scanned: '重新生成二维码',
+      expired: '重新生成二维码',
+      error: '重试',
+    }[state];
+    const timed = state === 'active' || state === 'scanned';
+    $('qr-timer').hidden = !timed;
+    if (!timed) $('qr-timer-bar').style.transform = 'scaleX(0)';
+  }
+
+  function stopQr() {
+    if (qr.pollTimer) clearTimeout(qr.pollTimer);
+    if (qr.tickTimer) clearInterval(qr.tickTimer);
+    qr.pollTimer = null;
+    qr.tickTimer = null;
+    qr.key = null;
+  }
+
+  function tickQr() {
+    const left = qr.expiresAt - Date.now();
+    if (left <= 0) {
+      stopQr();
+      setQrState('expired', '二维码已过期，请重新生成');
+      return;
+    }
+    $('qr-timer-bar').style.transform = `scaleX(${(left / qr.total).toFixed(4)})`;
+    const sec = Math.ceil(left / 1000);
+    $('qr-status').textContent = `${$('qr').dataset.state === 'scanned' ? '已扫码，请在手机上确认' : '请使用哔哩哔哩 App 扫码'} · 剩余 ${Math.floor(sec / 60)}:${pad(sec % 60)}`;
+  }
+
+  async function startQr() {
+    stopQr();
+    setQrState('loading');
+    const btn = $('qr-start');
+    setBusy(btn, true);
     try {
-      const data = await api(
-        '/admin/api/login/poll?key=' + encodeURIComponent(qrKey)
-      );
-      $('qr-status').textContent = data.message || '';
+      const data = await api('/admin/api/login/qrcode', { method: 'POST' });
+      qr.key = data.qrcode_key;
+      qr.total = Math.max(1, Number(data.expires_in_secs) || 180) * 1000;
+      qr.expiresAt = Date.now() + qr.total;
+      $('qr-svg').innerHTML = data.svg || '';
+      setQrState('active', '请使用哔哩哔哩 App 扫码');
+      tickQr();
+      qr.tickTimer = setInterval(tickQr, 1000);
+      qr.pollTimer = setTimeout(pollQr, 2000);
+    } catch (error) {
+      setQrState('error', error.message);
+      toast(error.message, 'error');
+    } finally {
+      setBusy(btn, false);
+    }
+  }
+
+  async function pollQr() {
+    if (!qr.key || !session) return;
+    try {
+      const data = await api('/admin/api/login/poll?key=' + encodeURIComponent(qr.key));
       if (data.status === 'success') {
-        stopPolling();
+        stopQr();
+        setQrState('idle');
+        qrOpen = false;
         await refreshStatus();
-        await verifyLogin();
-        if (data.warning) showMsg(data.warning, 'warn');
-        else showMsg('B站登录成功，Cookie 已更新', 'ok');
+        const ok = await verifyLogin({ silent: true });
+        if (data.warning) toast(data.warning, 'warn');
+        else if (ok) toast('B站登录成功，Cookie 已更新', 'ok');
         return;
       }
-      if (data.status === 'expired' || data.status === 'error') {
-        stopPolling();
+      if (data.status === 'expired') {
+        stopQr();
+        setQrState('expired', data.message || '二维码已过期，请重新生成');
         return;
       }
-      $('qr-status').classList.add('on');
-      pollTimer = setTimeout(pollLogin, 2000);
+      if (data.status === 'error') {
+        stopQr();
+        setQrState('error', data.message || '登录状态异常，请重新生成二维码');
+        return;
+      }
+      setQrState(data.status === 'scanned' ? 'scanned' : 'active', data.message || '');
+      tickQr();
+      qr.pollTimer = setTimeout(pollQr, 2000);
     } catch (error) {
-      stopPolling();
-      showMsg(error.message, 'error');
+      stopQr();
+      setQrState('error', error.message);
+      toast(error.message, 'error');
     }
   }
 
-  async function logoutSession() {
-    stopPolling();
-    try {
-      await api('/admin/api/auth/logout', { method: 'POST' });
-    } catch (_) {}
-    session = '';
-    sessionStorage.removeItem(SESSION_KEY);
-    showAuthMode('login');
+  /* ---------- 设置 ---------- */
+  function readForm() {
+    return {
+      rate_limit: parseInt($('rate-limit').value, 10),
+      max_concurrency: parseInt($('max-concurrency').value, 10),
+      timeout_secs: parseInt($('timeout-secs').value, 10),
+      allow_write: $('allow-write').checked,
+      allow_comment: $('allow-comment').checked,
+    };
   }
 
+  function fillForm(values) {
+    $('rate-limit').value = values.rate_limit;
+    $('max-concurrency').value = values.max_concurrency;
+    $('timeout-secs').value = values.timeout_secs;
+    $('allow-write').checked = !!values.allow_write;
+    $('allow-comment').checked = !!values.allow_comment;
+  }
+
+  function isDirty() {
+    if (!baseline) return false;
+    const now = readForm();
+    return SETTING_KEYS.some((key) => baseline[key] !== now[key]);
+  }
+
+  function updateFormState() {
+    $('settings-dirty').hidden = !isDirty();
+    const write = $('allow-write').checked;
+    const comment = $('allow-comment').checked;
+    $('write-row').classList.toggle('is-on', write);
+    $('comment-row').classList.toggle('is-hot', comment);
+    $('comment-note').dataset.tone = comment ? 'warn' : '';
+  }
+
+  function invalidField() {
+    for (const [id, [min, max]] of Object.entries(RANGES)) {
+      const el = $(id);
+      const value = Number(el.value);
+      if (el.value.trim() === '' || !Number.isInteger(value) || value < min || value > max) {
+        return { el, message: `${el.dataset.name}必须是 ${min} 到 ${max} 之间的整数` };
+      }
+    }
+    return null;
+  }
+
+  async function saveSettings() {
+    const invalid = invalidField();
+    if (invalid) {
+      toast(invalid.message, 'error');
+      invalid.el.focus();
+      return;
+    }
+    const btn = $('save-settings');
+    setBusy(btn, true);
+    try {
+      const data = await api('/admin/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify(readForm()),
+      });
+      if (data.settings) {
+        baseline = {};
+        for (const key of SETTING_KEYS) baseline[key] = data.settings[key];
+        fillForm(baseline);
+      }
+      await refreshStatus();
+      toast(
+        data.restart_required ? '设置已保存；并发数需要重启容器后生效' : '设置已保存并即时生效',
+        data.restart_required ? 'warn' : 'ok'
+      );
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      setBusy(btn, false);
+    }
+  }
+
+  /* ---------- 管理密码 ---------- */
   async function changePassword() {
     const current = $('current-password').value;
     const next = $('new-password').value.trim();
     const confirm = $('confirm-password').value.trim();
     if (!current) {
-      showMsg('请输入当前密码', 'error');
+      toast('请输入当前密码', 'error');
+      $('current-password').focus();
       return;
     }
     if (next.length < 4) {
-      showMsg('新密码至少 4 个字符', 'error');
+      toast('新密码至少 4 个字符', 'error');
+      $('new-password').focus();
       return;
     }
     if (next !== confirm) {
-      showMsg('两次输入的新密码不一致', 'error');
+      toast('两次输入的新密码不一致', 'error');
+      $('confirm-password').focus();
       return;
     }
+    const btn = $('change-password');
+    setBusy(btn, true);
     try {
       const data = await api('/admin/api/auth/password', {
         method: 'POST',
-        body: JSON.stringify({
-          current_password: current,
-          new_password: next,
-        }),
+        body: JSON.stringify({ current_password: current, new_password: next }),
       });
       if (data.session) {
         session = data.session;
-        sessionStorage.setItem(SESSION_KEY, session);
+        store.set(SESSION_KEY, session);
       }
-      $('current-password').value = '';
-      $('new-password').value = '';
-      $('confirm-password').value = '';
-      showMsg('管理密码已修改', 'ok');
+      for (const id of ['current-password', 'new-password', 'confirm-password']) $(id).value = '';
+      $('pw-details').open = false;
+      toast('管理密码已修改，其他会话已失效', 'ok');
       await refreshStatus();
     } catch (error) {
-      showMsg(error.message, 'error');
+      toast(error.message, 'error');
+    } finally {
+      setBusy(btn, false);
     }
   }
 
+  async function logoutSession() {
+    stopQr();
+    try { await api('/admin/api/auth/logout', { method: 'POST' }); } catch (_) {}
+    session = '';
+    store.del(SESSION_KEY);
+    showAuth('login');
+  }
+
+  /* ---------- 事件绑定 ---------- */
   $('auth-submit').addEventListener('click', submitAuth);
   $('auth-password').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') submitAuth();
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitAuth();
+    }
+  });
+  $('auth-toggle').addEventListener('click', () => {
+    setPasswordVisible($('auth-password').type === 'password');
+  });
+
+  $('theme-toggle').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+  });
+
+  $('refresh').addEventListener('click', async () => {
+    const btn = $('refresh');
+    btn.classList.remove('spin');
+    void btn.offsetWidth;
+    btn.classList.add('spin');
+    await refreshStatus();
   });
   $('token-logout').addEventListener('click', logoutSession);
-  $('refresh').addEventListener('click', () => {
-    clearMsg();
-    refreshStatus();
+
+  $('qr-start').addEventListener('click', startQr);
+  $('qr-cancel').addEventListener('click', () => {
+    stopQr();
+    setQrState('idle');
+    qrOpen = false;
+    renderAccount();
   });
-  $('verify').addEventListener('click', verifyLogin);
-  $('logout').addEventListener('click', async () => {
-    if (!confirm('确定退出 B站登录？会清除服务器上的数据目录 Cookie。')) return;
-    try {
-      const data = await api('/admin/api/logout', { method: 'POST' });
-      stopPolling();
-      $('user').textContent = '-';
-      $('qr-box').innerHTML =
-        '<span class="muted">点击下方按钮生成二维码</span>';
-      $('qr-status').textContent = '';
-      await refreshStatus();
-      if (data.warning) showMsg(data.warning, 'warn');
-      else showMsg('已退出 B站登录', 'ok');
-    } catch (error) {
-      showMsg(error.message, 'error');
-    }
+  $('verify').addEventListener('click', () => { verifyLogin(); });
+  $('switch-account').addEventListener('click', () => {
+    stopQr();
+    setQrState('idle');
+    qrOpen = true;
+    renderAccount();
   });
-  $('qr-start').addEventListener('click', async () => {
-    stopPolling();
-    $('qr-status').textContent = '正在生成二维码…';
-    try {
-      const data = await api('/admin/api/login/qrcode', { method: 'POST' });
-      qrKey = data.qrcode_key;
-      $('qr-box').innerHTML = data.svg;
-      $('qr-status').textContent = '请使用哔哩哔哩 App 扫码';
-      $('qr-status').classList.add('on');
-      pollTimer = setTimeout(pollLogin, 2000);
-    } catch (error) {
-      $('qr-status').textContent = '';
-      $('qr-status').classList.remove('on');
-      showMsg(error.message, 'error');
-    }
-  });
-  $('save-settings').addEventListener('click', async () => {
-    const payload = {
-      rate_limit: Number($('rate-limit').value),
-      max_concurrency: Number($('max-concurrency').value),
-      timeout_secs: Number($('timeout-secs').value),
-      allow_write: $('allow-write').checked,
-      allow_comment: $('allow-comment').checked,
-    };
-    try {
-      const data = await api('/admin/api/settings', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
+  $('logout').addEventListener('click', askLogout);
+
+  for (const group of document.querySelectorAll('.stepper')) {
+    const input = group.querySelector('input');
+    const [min, max] = RANGES[input.id];
+    for (const btn of group.querySelectorAll('button')) {
+      btn.addEventListener('click', () => {
+        const step = Number(btn.dataset.step) || 1;
+        const current = parseInt(input.value, 10);
+        const base = Number.isInteger(current) ? current : min;
+        input.value = String(Math.min(max, Math.max(min, base + step)));
+        updateFormState();
       });
-      await refreshStatus();
-      showMsg(
-        data.restart_required
-          ? '设置已保存；并发数需要重启容器后生效'
-          : '设置已保存并即时生效',
-        data.restart_required ? 'warn' : 'ok'
-      );
-    } catch (error) {
-      showMsg(error.message, 'error');
     }
-  });
+    input.addEventListener('input', updateFormState);
+  }
+  $('allow-write').addEventListener('change', updateFormState);
+  $('allow-comment').addEventListener('change', updateFormState);
+  $('save-settings').addEventListener('click', saveSettings);
+
+  for (const id of ['current-password', 'new-password', 'confirm-password']) {
+    $(id).addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        changePassword();
+      }
+    });
+  }
   $('change-password').addEventListener('click', changePassword);
 
+  $('copy-data-dir').addEventListener('click', async () => {
+    if (!status || !status.data_dir) return;
+    const ok = await copyText(status.data_dir);
+    toast(ok ? '数据目录路径已复制' : '复制失败，请手动选中复制', ok ? 'ok' : 'warn');
+  });
+
+  $('modal').addEventListener('click', (event) => {
+    if (event.target === $('modal')) $('modal').close('cancel');
+  });
+
+  const scheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  if (scheme && scheme.addEventListener) {
+    scheme.addEventListener('change', () => {
+      if (!storedTheme()) applyTheme(scheme.matches ? 'light' : 'dark');
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  const rain = $('rain');
+  for (let i = 0; i < 16; i += 1) {
+    const drop = document.createElement('i');
+    drop.style.cssText =
+      `--x:${(i * 6.4 + Math.random() * 5).toFixed(1)}%;--d:${(1.1 + Math.random() * 1.1).toFixed(2)}s;` +
+      `--dl:${(-Math.random() * 2.2).toFixed(2)}s;--h:${(9 + Math.random() * 12).toFixed(1)}vh;` +
+      `--o:${(0.22 + Math.random() * 0.45).toFixed(2)}`;
+    rain.appendChild(drop);
+  }
+
+  applyTheme(document.documentElement.dataset.theme);
   loadAuthState();
 })();
-
 </script>
 </body>
 </html>
